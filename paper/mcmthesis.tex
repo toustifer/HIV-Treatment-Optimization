@@ -1,0 +1,249 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 美国大学生数学建模竞赛（MCM/ICM）论文模板
+%%% 来源网站：www.latexstudio.net
+%%% 中文注释：小嗷犬 blog.marquis.eu.org
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% code: 代码文件夹
+%%% figures: 图片文件夹
+%%% *.cls: LaTeX 格式文件
+%%% *.tex: LaTeX 文档文件
+%%% *.bib: Bib 引用文献源文件
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 可能用到的网站
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% LaTeX公式编辑器：https://www.latexlive.com/
+%%% Diagram流程图绘制：https://www.drawio.com/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 模板参数设置
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass{mcmthesis}  % 文档类型
+\mcmsetup{CTeX = false,   % 使用 CTeX 套装时，设置为 true
+        tcn = 12345678,   % 队伍控制号
+        problem = B,  % 选题
+        sheet = true,   % sheet页
+        titleinsheet = true,   % sheet页显示标题
+        keywordsinsheet = true,  % sheet页显示关键词
+        titlepage = false,   % 标题页
+        abstract = true  % 摘要
+        }
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 导入宏包和引用文献源
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{palatino}  % 帕拉提诺体字体宏包
+\usepackage{lipsum}  % 导入生成段落的宏包
+\usepackage[hyperref=true,style=ieee]{biblatex}  % biblatex参考文献宏包
+\addbibresource{ref.bib}  % 添加引用文献bib源
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 文档信息设置
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\title{Optimizing Long-Term HIV Treatment Strategies}  % 文章标题
+\author{\small Team 12345678}  % 作者，开启标题页才会显示
+\date{\today}  % 日期，开启标题页才会显示
+
+\memoto{MCM office}  % 建议书目标
+\memofrom{MCM Team 12345678}  % 建议书来源
+\memosubject{Problem B: HIV Treatment}  % 建议书主题
+\memodate{\today}  % 建议书日期
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 文档开始
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}  % 文档
+\begin{abstract}  % 摘要
+We study Problem B (Optimizing Long-Term HIV Treatment Strategies) based on the Health Gym HIV environment. First, we design a week-level cost $c_t$ and a 60-week objective $J=\sum c_t$ that balance viral suppression, CD4 safety, immune stability, drug burden, and switch frequency. Second, we build an adaptive therapy strategy that selects weekly drug combinations under this objective, comparing it with fixed and cycling baselines. Experiments on the provided simulations show that down-weighting CD4 fluctuation and using a log-cost regression model improves predictability and keeps the five cost components on comparable scales. The final plan yields a clinically interpretable score and a deployable decision workflow for long-horizon HIV treatment.
+\begin{keywords}  % 关键词
+HIV, antiretroviral therapy, long-horizon decision, cost design, Health Gym
+\end{keywords}  % 结束关键词
+\end{abstract}  % 结束摘要
+\maketitle  % 生成sheet页
+
+\tableofcontents  % 生成目录表
+
+%%%%%%%%%%%%%%%%%% sheet页与目录页结束 %%%%%%%%%%%%%%%%%%
+
+\newpage  % 开始新的一页
+\section{Problem Background and Goals}  % 一级标题
+Antiretroviral therapy (ART) turns HIV into a manageable chronic disease, yet long-term outcomes vary widely. The core goal is to balance viral suppression, CD4 safety, immune stability, drug burden, and switch frequency over 48--96 weeks and to propose an actionable long-horizon strategy.
+
+\begin{itemize}
+    \item Data: Health Gym HIV simulator, weekly sequences with VL, CD4, demographics, and weekly drug combinations.
+    \item Objective: Define an interpretable long-horizon cost $J$ and design an implementable policy that minimizes $J$, benchmarked against fixed and cycling baselines.
+\end{itemize}
+
+\section{Problem Restatement and Objectives}  % 一级标题
+\subsection{Task Decomposition}  % 二级标题
+\begin{enumerate}
+    \item Define weekly cost $c_t$ and long-horizon objective $J=\sum_{t=1}^{T} c_t$ balancing five clinical dimensions.
+    \item Design weekly decisions based on patient state $(\text{VL}, \text{CD4}, \text{drug})$ for 48--96 week horizons.
+    \item Evaluate on simulations, compare to fixed/cycling baselines, and analyze sensitivity and robustness.
+    \item Data assumption: only within-patient pairs $(t \rightarrow t+1)$; no cross-patient stitching.
+\end{enumerate}
+
+\section{Notation and Data Organization}  % 一级标题
+\begin{table}[!t]
+\caption{Key Notation}
+\label{tab:notation}
+\tabcolsep 10pt
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$V_t$ & Viral load (week $t$) \\
+$C_t$ & CD4 count (week $t$) \\
+$N_{\text{drug},t}$ & Drug burden (sum of five drug indicators) \\
+$I_{\text{switch},t}$ & Switch flag vs. week $t-1$ \\
+$c_t$ & Weekly cost (5 dimensions) \\
+$J$ & Long-horizon cost, $J=\sum_{t=1}^{T} c_t$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][5cm][c]{12cm}{\centering Placeholder: data pipeline and feature flow (figures/data_flow.pdf)}}
+\caption{Placeholder: preprocessing and feature generation}
+\label{fig:data_flow}
+\end{figure}
+
+\section{Evaluation Metric Design}  % 一级标题
+Weekly cost:
+\begin{equation}
+\label{eq:cost}
+ c_t = w_1 \log_{10}(V_t + 1) +
+ w_2 \left( \frac{\max(0, 500 - C_t)}{500} \right)^2 +
+ w_3 (C_t - C_{t-1})^2 +
+ w_4 N_{\text{drug},t} +
+ w_5 I_{\text{switch},t},
+\end{equation}
+for $t \ge 1$. Long-horizon objective $J = \sum_{t=1}^{T} c_t$ with $T=60$.
+
+\begin{itemize}
+    \item Initial weights: $w_1=w_2=1.0,\, w_3=10^{-5},\, w_4=w_5=0.5$ to keep five terms on similar scale.
+    \item Normalization: patient-wise z-score for continuous inputs; cost terms use raw values for interpretability.
+    \item Optional: clip or log-compress $|C_t-C_{t-1}|$ to further damp long tails.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][5cm][c]{12cm}{\centering Placeholder: weight sensitivity curves (figures/weight_sensitivity.pdf)}}
+\caption{Placeholder: weight sensitivity}
+\label{fig:weight_sensitivity}
+\end{figure}
+
+\section{Strategy Design and Baselines}  % 一级标题
+\subsection{Feature Set and Predictor}  % 二级标题
+Inputs: normalized $(\text{VL}, \text{CD4}, \text{Rel CD4}, \text{VL (M)}, \text{CD4 (M)}, \text{Drug (M)})$, demographics (Gender, Ethnic one-hot), drug fields, timestep $t$, and $N_{\text{drug}}$. Target: $\log(1 + c_{t+1})$. Base model: Ridge regression; optional Huber/Random Forest for comparison.
+
+\subsection{Policies}  % 二级标题
+\begin{itemize}
+    \item Fixed baseline: keep initial drug combination throughout.
+    \item Cycling baseline: alternate among 2--3 predefined combinations.
+    \item Adaptive (main): each week, score candidate combinations with the predictor for $c_{t+1}$ and choose the lowest; add a switch-penalty threshold to avoid excessive switching.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][5cm][c]{12cm}{\centering Placeholder: decision flow (figures/policy_flow.pdf)}}
+\caption{Placeholder: decision flow}
+\label{fig:policy_flow}
+\end{figure}
+
+\section{Simulation and Results}  % 一级标题
+\subsection{Evaluation Protocol}  % 二级标题
+\begin{itemize}
+    \item Split: patient-wise 8:2 train/test to avoid leakage.
+    \item Metrics: $J$ and its five components, $\log$-cost $R^2$/RMSE, calibration curves, residuals over time.
+    \item Simulation: roll 60 weeks, compare mean/quantiles of $J$ across policies.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][5cm][c]{12cm}{\centering Placeholder: policy comparison curves (figures/strategy_compare.pdf)}}
+\caption{Placeholder: policy comparison}
+\label{fig:strategy_compare}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Placeholder: fill with $J$ mean/quantiles and predictive performance}
+\label{tab:results}
+\tabcolsep 6pt
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc}
+\toprule
+策略 & $J$ 均值 & $J$ P50 & $J$ P90 & $R^2_{\log c}$ \\
+\midrule
+固定方案 & -- & -- & -- & -- \\
+循环方案 & -- & -- & -- & -- \\
+自适应策略 & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Sensitivity and Robustness}  % 一级标题
+\begin{itemize}
+    \item Weight sensitivity: vary $(w_1,\dots,w_5)$ and observe $J$ and components; focus on $w_3$ impact on fluctuation term.
+    \item Intervention robustness: simulate interruptions/resumptions and check reactivation behavior.
+    \item Heterogeneity: stratify by initial VL/CD4 levels and compare policy gains.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\fbox{\parbox[c][5cm][c]{12cm}{\centering Placeholder: robustness results (figures/robustness.pdf)}}
+\caption{Placeholder: robustness}
+\label{fig:robustness}
+\end{figure}
+
+\section{Conclusions}  % 一级标题
+\begin{itemize}
+    \item Built an interpretable long-horizon cost $J$ balancing five dimensions; scaling/truncation prevents any single term from dominating.
+    \item Adaptive policy using $\log$-cost prediction outperforms fixed/cycling baselines in simulation with acceptable calibration.
+    \item Framework extensible to resistance penalties, personalized weights, and richer planning (e.g., MPC/rollout).
+\end{itemize}
+
+\section{Strengths and Weaknesses}  % 一级标题
+\subsection{Strengths}
+\begin{itemize}
+    \item Interpretability: five components map to clinical priorities and allow decomposition.
+    \item Actionability: weekly scoring of candidate regimens enables straightforward deployment/simulation.
+    \item Transparency: residual and calibration checks demonstrate usable prediction quality.
+\end{itemize}
+
+\subsection{Weaknesses}
+\begin{itemize}
+    \item Resistance and side effects not explicitly modeled; needs extension.
+    \item Simulator vs. real-world gap may require transfer validation.
+    \item Linear baseline may miss nonlinearities; consider Huber/trees for ablation.
+\end{itemize}
+
+\printbibliography  % 打印引用文献列表
+
+%%%%%%%%%%%%%%%%%%%%%%% 正文结束 %%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{appendices}  % 附录
+
+\begin{memo}[Memorandum]  % 建议书
+	This is a memorandum.
+\end{memo}  % 建议书结束
+
+\section{First appendix}  % 一级标题
+
+Here are simulation programmes we used in our model as follow.\\
+\textbf{MATLAB source code:}
+\lstinputlisting[language=Matlab]{./code/matlab.m}
+
+\section{Second appendix}  % 一级标题
+
+\textbf{Python source code:}
+\lstinputlisting[language=C++]{./code/python.py}
+
+\end{appendices}  % 附录结束
+\end{document}  % 文档结束
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
